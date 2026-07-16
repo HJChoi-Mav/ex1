@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>베르누이 방정식 시뮬레이터</title>
+<style>
+  :root {
+    --bg: #0e1726;
+    --panel: #16233a;
+    --panel-2: #1d2f4d;
+    --line: #2b3f63;
+    --text: #e8eefb;
+    --muted: #9fb3d1;
+    --accent: #38bdf8;
+    --accent-2: #22d3ee;
+    --warn: #f59e0b;
+    --danger: #f43f5e;
+    --ok: #34d399;
+    --hi: #fbbf24;
+    --shadow: 0 10px 30px rgba(0,0,0,.35);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: radial-gradient(1200px 600px at 20% -10%, #1b2b49 0%, var(--bg) 55%) fixed;
+    color: var(--text);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    padding: 28px 20px 10px;
+    text-align: center;
+  }
+  header h1 {
+    margin: 0;
+    font-size: clamp(22px, 3.4vw, 34px);
+    letter-spacing: -.5px;
+  }
+  header p {
+    margin: 6px auto 0;
+    color: var(--muted);
+    max-width: 720px;
+    font-size: 15px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 12px;
+    color: var(--accent-2);
+    border: 1px solid var(--line);
+    background: rgba(34,211,238,.08);
+    padding: 2px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 12px 16px 60px;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 900px) {
+    .wrap { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 18px;
+  }
+  .card h2 {
+    margin: 0 0 14px;
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .control { margin-bottom: 18px; }
+  .control:last-child { margin-bottom: 0; }
+  .control .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+  }
+  .control label { font-size: 14px; font-weight: 600; }
+  .control .val {
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .control .val small { color: var(--muted); font-weight: 500; }
+  input[type="range"] {
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    outline: none;
+    margin: 6px 0 2px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--accent);
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,.4);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--accent);
+    cursor: pointer;
+  }
+  .control .hint { font-size: 12px; color: var(--muted); }
+  .preset-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .preset {
+    font-size: 12px;
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+    transition: .15s;
+  }
+  .preset:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Visualization */
+  .viz { position: relative; }
+  .stage {
+    width: 100%;
+    background: linear-gradient(180deg, #0c1424, #101d33);
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+  svg { display: block; width: 100%; height: auto; }
+
+  .gauges {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 16px;
+  }
+  @media (max-width: 560px) { .gauges { grid-template-columns: repeat(2,1fr); } }
+  .gauge {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    text-align: center;
+  }
+  .gauge .lbl { font-size: 12px; color: var(--muted); }
+  .gauge .num {
+    font-size: 22px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .gauge .unit { font-size: 12px; color: var(--muted); }
+  .g-in .num { color: var(--accent); }
+  .g-out .num { color: var(--hi); }
+  .g-p .num { color: var(--ok); }
+  .g-p.neg .num { color: var(--danger); }
+
+  /* Calculation steps */
+  .steps { display: grid; gap: 10px; }
+  .step {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .step .t { font-size: 13px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  .step .eq {
+    font-family: "SFMono-Regular", ui-monospace, Consolas, monospace;
+    font-size: 14px;
+    color: var(--text);
+    word-break: break-word;
+  }
+  .step .eq b { color: var(--accent-2); }
+  .step .res { color: var(--hi); font-weight: 700; }
+
+  .analysis .q {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    background: var(--panel-2);
+  }
+  .analysis .q:last-child { margin-bottom: 0; }
+  .analysis .q h3 {
+    margin: 0 0 6px;
+    font-size: 14px;
+    color: var(--accent-2);
+  }
+  .analysis .q p { margin: 0; font-size: 13.5px; color: var(--text); }
+  .analysis .q .dyn { color: var(--hi); font-weight: 600; }
+  .pill {
+    display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px;
+    background: rgba(52,211,153,.12); color: var(--ok); border:1px solid rgba(52,211,153,.3);
+  }
+  .pill.warn { background: rgba(245,158,11,.12); color: var(--warn); border-color: rgba(245,158,11,.3); }
+  .pill.bad { background: rgba(244,63,94,.12); color: var(--danger); border-color: rgba(244,63,94,.3); }
+
+  .full { grid-column: 1 / -1; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px; }
+  a { color: var(--accent); }
+  .legend { display:flex; gap:16px; justify-content:center; margin-top:10px; font-size:12px; color:var(--muted); flex-wrap: wrap;}
+  .legend span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:middle;}
+  .legend .l1::before { background: var(--accent); }
+  .legend .l2::before { background: var(--hi); }
+  .legend .l3::before { background: var(--danger); }
+</style>
+</head>
+<body>
+<header>
+  <div class="badge">중·고등 · 유체역학 학습용</div>
+  <h1>베르누이 방정식 시뮬레이터</h1>
+  <p>관의 직경을 바꾸면 <b>유속</b>과 <b>압력</b>이 어떻게 변하는지 실시간으로 확인하고, 계산 과정과 실제 배관에서의 오차까지 분석해 보세요.</p>
+</header>
+
+<div class="wrap">
+  <!-- 입력 패널 -->
+  <aside class="card">
+    <h2>입력 조건</h2>
+
+    <div class="control">
+      <div class="row">
+        <label for="d1">① 입구 관경 d₁</label>
+        <span class="val"><span id="d1v">60</span> <small>mm</small></span>
+      </div>
+      <input type="range" id="d1" min="10" max="120" step="1" value="60" />
+      <div class="hint">기준이 되는 넓은 관의 지름</div>
+    </div>
+
+    <div class="control">
+      <div class="row">
+        <label for="d2">② 목(좁은 부분) 관경 d₂</label>
+        <span class="val"><span id="d2v">30</span> <small>mm</small></span>
+      </div>
+      <input type="range" id="d2" min="5" max="120" step="1" value="30" />
+      <div class="hint">이 값을 줄일수록 관이 좁아집니다</div>
+    </div>
+
+    <div class="control">
+      <div class="row">
+        <label for="q">③ 유량 Q</label>
+        <span class="val"><span id="qv">120</span> <small>L/min</small></span>
+      </div>
+      <input type="range" id="q" min="5" max="600" step="5" value="120" />
+      <div class="hint">단위 시간당 흐르는 유체의 부피</div>
+    </div>
+
+    <div class="control">
+      <div class="row">
+        <label for="rho">④ 유체 밀도 ρ</label>
+        <span class="val"><span id="rhov">1000</span> <small>kg/m³</small></span>
+      </div>
+      <input type="range" id="rho" min="1" max="1400" step="1" value="1000" />
+      <div class="preset-row">
+        <button class="preset" data-rho="1000" data-mu="0.001">물 1000</button>
+        <button class="preset" data-rho="1.2" data-mu="0.0000181">공기 1.2</button>
+        <button class="preset" data-rho="1025" data-mu="0.0012">바닷물 1025</button>
+        <button class="preset" data-rho="900" data-mu="0.08">기름 900</button>
+      </div>
+    </div>
+
+    <div class="control">
+      <div class="row">
+        <label for="p1">⑤ 입구 압력 P₁</label>
+        <span class="val"><span id="p1v">200</span> <small>kPa</small></span>
+      </div>
+      <input type="range" id="p1" min="0" max="500" step="5" value="200" />
+      <div class="hint">기준점(입구)의 계기 압력</div>
+    </div>
+
+    <div class="control">
+      <div class="row">
+        <label for="len">⑥ 배관 길이 L <span style="color:var(--muted);font-weight:400">(오차 계산용)</span></label>
+        <span class="val"><span id="lenv">2.0</span> <small>m</small></span>
+      </div>
+      <input type="range" id="len" min="0.2" max="20" step="0.2" value="2" />
+      <div class="hint">마찰 손실을 계산하는 관 길이</div>
+    </div>
+  </aside>
+
+  <!-- 시각화 -->
+  <section class="card viz">
+    <h2>실시간 시각화 · 벤투리관</h2>
+    <div class="stage">
+      <svg viewBox="0 0 760 300" id="pipe" aria-label="관 흐름 시각화">
+        <defs>
+          <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#2b6ad4" stop-opacity=".55"/>
+            <stop offset="1" stop-color="#123a7a" stop-opacity=".85"/>
+          </linearGradient>
+          <linearGradient id="pipeWall" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#54627e"/>
+            <stop offset="1" stop-color="#2a3550"/>
+          </linearGradient>
+        </defs>
+
+        <!-- pipe body (filled via JS path) -->
+        <path id="pipeFill" fill="url(#water)" stroke="none"></path>
+        <path id="pipeTop" fill="none" stroke="url(#pipeWall)" stroke-width="6" stroke-linecap="round"></path>
+        <path id="pipeBot" fill="none" stroke="url(#pipeWall)" stroke-width="6" stroke-linecap="round"></path>
+
+        <!-- flow particles -->
+        <g id="particles"></g>
+
+        <!-- section markers -->
+        <line id="mk1" x1="170" y1="20" x2="170" y2="280" stroke="var(--accent)" stroke-dasharray="4 5" stroke-width="1.5" opacity=".6"/>
+        <line id="mk2" x1="500" y1="20" x2="500" y2="280" stroke="var(--hi)" stroke-dasharray="4 5" stroke-width="1.5" opacity=".6"/>
+        <text x="170" y="16" fill="var(--accent)" font-size="13" text-anchor="middle" font-weight="700">① 입구</text>
+        <text x="500" y="16" fill="var(--hi)" font-size="13" text-anchor="middle" font-weight="700">② 목</text>
+
+        <!-- pressure columns (manometers) -->
+        <g id="mano1"></g>
+        <g id="mano2"></g>
+      </svg>
+    </div>
+    <div class="legend">
+      <span class="l1">입구(넓음): 느린 유속 · 높은 압력</span>
+      <span class="l2">목(좁음): 빠른 유속 · 낮은 압력</span>
+      <span class="l3">압력 기둥(마노미터)</span>
+    </div>
+
+    <div class="gauges">
+      <div class="gauge g-in">
+        <div class="lbl">입구 유속 v₁</div>
+        <div class="num" id="gv1">0</div>
+        <div class="unit">m/s</div>
+      </div>
+      <div class="gauge g-out">
+        <div class="lbl">목 유속 v₂</div>
+        <div class="num" id="gv2">0</div>
+        <div class="unit">m/s</div>
+      </div>
+      <div class="gauge g-p" id="gpBox">
+        <div class="lbl">목 압력 P₂ (이상)</div>
+        <div class="num" id="gp2">0</div>
+        <div class="unit">kPa</div>
+      </div>
+      <div class="gauge g-p" id="gdBox">
+        <div class="lbl">압력 변화 ΔP</div>
+        <div class="num" id="gdp">0</div>
+        <div class="unit">kPa</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 계산 과정 -->
+  <section class="card full">
+    <h2>계산 과정 (풀이)</h2>
+    <div class="two-col">
+      <div class="steps" id="stepsLeft"></div>
+      <div class="steps" id="stepsRight"></div>
+    </div>
+  </section>
+
+  <!-- 분석 -->
+  <section class="card full analysis">
+    <h2>결과 분석 · 탐구 질문</h2>
+    <div class="two-col">
+      <div>
+        <div class="q">
+          <h3>Q1. 어떤 조건에서 압력이 감소하나요?</h3>
+          <p id="a1"></p>
+        </div>
+        <div class="q">
+          <h3>Q2. 속도가 증가하는 이유는 무엇인가요?</h3>
+          <p id="a2"></p>
+        </div>
+      </div>
+      <div>
+        <div class="q">
+          <h3>Q3. 실제 배관에서는 왜 오차가 발생하나요?</h3>
+          <p id="a3"></p>
+        </div>
+        <div class="q">
+          <h3>실제(마찰 포함) vs 이상 비교</h3>
+          <p id="a4"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  베르누이 방정식 <code>P + ½ρv² + ρgh = 일정</code> · 연속 방정식 <code>Q = A·v</code> 기반 교육용 시뮬레이터 ·
+  <a href="https://github.com" id="repoLink" target="_blank" rel="noopener">GitHub Pages 배포</a>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const g = 9.81;              // 중력가속도 m/s²
+  let mu = 0.001;             // 점성계수 Pa·s (기본: 물)
+
+  const els = {
+    d1: $("d1"), d2: $("d2"), q: $("q"), rho: $("rho"), p1: $("p1"), len: $("len")
+  };
+
+  // ---------- 물리 계산 ----------
+  function compute() {
+    const d1 = +els.d1.value / 1000;   // m
+    const d2 = +els.d2.value / 1000;   // m
+    const Q  = +els.q.value / 60000;   // L/min -> m³/s
+    const rho = +els.rho.value;        // kg/m³
+    const P1 = +els.p1.value * 1000;   // kPa -> Pa
+    const L  = +els.len.value;         // m
+
+    const A1 = Math.PI * d1 * d1 / 4;
+    const A2 = Math.PI * d2 * d2 / 4;
+    const v1 = Q / A1;
+    const v2 = Q / A2;
+
+    // 베르누이 (수평, h1=h2): P2 = P1 + ½ρ(v1² - v2²)
+    const dynDiff = 0.5 * rho * (v1 * v1 - v2 * v2);
+    const P2_ideal = P1 + dynDiff;
+
+    // 마찰 손실 (Darcy–Weisbach), 목 구간 기준
+    const Re = rho * v2 * d2 / mu;
+    let f;
+    if (Re < 1) { f = 0; }
+    else if (Re < 2300) { f = 64 / Re; }            // 층류
+    else { f = 0.3164 / Math.pow(Re, 0.25); }        // 난류(Blasius)
+    const hf = f * (L / d2) * (v2 * v2) / (2 * g);   // 수두 손실 m
+    const dP_fric = rho * g * hf;                    // 압력 손실 Pa
+    const P2_real = P2_ideal - dP_fric;
+
+    return { d1, d2, Q, rho, P1, L, A1, A2, v1, v2, dynDiff, P2_ideal,
+             Re, f, hf, dP_fric, P2_real };
+  }
+
+  // ---------- 숫자 포맷 ----------
+  const f2 = (x) => (Math.abs(x) >= 100 ? x.toFixed(0) : x.toFixed(2));
+  const kPa = (pa) => (pa / 1000).toFixed(1);
+  const sci = (x) => {
+    if (x === 0) return "0";
+    if (Math.abs(x) >= 1000 || Math.abs(x) < 0.01) return x.toExponential(2);
+    return x.toFixed(3);
+  };
+
+  // ---------- 시각화 ----------
+  const H = 300, cx = 380, midY = 150;
+  const xIn = 170, xThroat = 500;
+
+  function radius(d, ref) {
+    // d(m) -> px 반지름. 최대 관경 120mm 를 약 95px 로 매핑
+    return Math.max(6, (d * 1000) / 120 * 95);
+  }
+
+  function buildPipePaths(r1, r2) {
+    // 좌: 넓은 관(r1) -> 우로 가면서 목(r2)으로 수렴 -> 다시 확장
+    // 형태: 입구 반경 r1 (x 0~xIn), 수렴 (xIn~xThroat), 목 r2, 확산(xThroat~760)
+    const x0 = 0, x1 = xIn, x2 = xThroat, x3 = 760;
+    const top = [
+      `M ${x0} ${midY - r1}`,
+      `L ${x1} ${midY - r1}`,
+      `C ${(x1+x2)/2} ${midY - r1}, ${(x1+x2)/2} ${midY - r2}, ${x2} ${midY - r2}`,
+      `C ${x2 + 90} ${midY - r2}, ${x3 - 90} ${midY - r1}, ${x3} ${midY - r1}`
+    ].join(" ");
+    const bot = [
+      `M ${x0} ${midY + r1}`,
+      `L ${x1} ${midY + r1}`,
+      `C ${(x1+x2)/2} ${midY + r1}, ${(x1+x2)/2} ${midY + r2}, ${x2} ${midY + r2}`,
+      `C ${x2 + 90} ${midY + r2}, ${x3 - 90} ${midY + r1}, ${x3} ${midY + r1}`
+    ].join(" ");
+    const fill = top + " " + [
+      `L ${x3} ${midY + r1}`,
+      `C ${x3 - 90} ${midY + r1}, ${x2 + 90} ${midY + r2}, ${x2} ${midY + r2}`,
+      `C ${(x1+x2)/2} ${midY + r2}, ${(x1+x2)/2} ${midY + r1}, ${x1} ${midY + r1}`,
+      `L ${x0} ${midY + r1}`,
+      "Z"
+    ].join(" ");
+    return { top, bot, fill };
+  }
+
+  // 관 반경(px)을 위치 x에 따라 보간 (파티클용)
+  function radiusAt(x, r1, r2) {
+    if (x <= xIn) return r1;
+    if (x <= xThroat) {
+      const t = (x - xIn) / (xThroat - xIn);
+      const s = t * t * (3 - 2 * t); // smoothstep
+      return r1 + (r2 - r1) * s;
+    }
+    const t = Math.min(1, (x - xThroat) / (760 - xThroat));
+    const s = t * t * (3 - 2 * t);
+    return r2 + (r1 - r2) * s;
+  }
+
+  // 파티클
+  const N = 46;
+  let particles = [];
+  const pg = $("particles");
+  function initParticles() {
+    pg.innerHTML = "";
+    particles = [];
+    for (let i = 0; i < N; i++) {
+      const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      c.setAttribute("r", "2.6");
+      c.setAttribute("fill", "#bfe0ff");
+      c.setAttribute("opacity", "0.85");
+      pg.appendChild(c);
+      particles.push({ x: Math.random() * 760, lane: Math.random() * 2 - 1, el: c });
+    }
+  }
+
+  let state = compute();
+  let r1px = radius(state.d1), r2px = radius(state.d2);
+
+  function drawPipe() {
+    r1px = radius(state.d1);
+    r2px = radius(state.d2);
+    const p = buildPipePaths(r1px, r2px);
+    $("pipeTop").setAttribute("d", p.top);
+    $("pipeBot").setAttribute("d", p.bot);
+    $("pipeFill").setAttribute("d", p.fill);
+    drawManometers();
+  }
+
+  // 마노미터(압력 기둥): 압력이 높을수록 기둥이 높다
+  function drawManometers() {
+    const P1 = state.P1, P2 = state.P2_ideal;
+    const pMax = Math.max(P1, P2, 1);
+    const colH = (p) => Math.max(4, (p / pMax) * 90);
+    function tube(gid, x, p, color) {
+      const h = colH(p);
+      const baseY = 40;
+      $(gid).innerHTML =
+        `<rect x="${x-7}" y="${baseY}" width="14" height="94" rx="4" fill="#0c1a30" stroke="${color}" stroke-width="1.5"></rect>` +
+        `<rect x="${x-7}" y="${baseY + (94 - h)}" width="14" height="${h}" rx="4" fill="${color}"></rect>` +
+        `<text x="${x}" y="${baseY-6}" fill="${color}" font-size="11" text-anchor="middle" font-weight="700">${kPa(p)} kPa</text>`;
+    }
+    tube("mano1", xIn, P1, "#38bdf8");
+    tube("mano2", xThroat, P2, P2 < 0 ? "#f43f5e" : "#fbbf24");
+  }
+
+  // 애니메이션
+  let last = performance.now();
+  function animate(now) {
+    const dt = Math.min(50, now - last) / 1000;
+    last = now;
+    for (const pt of particles) {
+      const rAt = radiusAt(pt.x, r1px, r2px);
+      // 국소 유속: 연속 방정식상 v ∝ 1/A ∝ 1/r². 입구 유속 v1을 기준으로 스케일.
+      const vLocal = state.v1 * Math.pow(r1px / Math.max(rAt, 1), 2);
+      const speed = Math.min(560, 24 + vLocal * 26); // m/s -> px/s (시각화용 스케일)
+      pt.x += speed * dt;
+      if (pt.x > 760) { pt.x = -4; pt.lane = Math.random() * 2 - 1; }
+      const y = midY + pt.lane * (rAt - 5);
+      pt.el.setAttribute("cx", pt.x.toFixed(1));
+      pt.el.setAttribute("cy", y.toFixed(1));
+    }
+    requestAnimationFrame(animate);
+  }
+
+  // ---------- 게이지/계산/분석 렌더 ----------
+  function renderGauges() {
+    $("gv1").textContent = f2(state.v1);
+    $("gv2").textContent = f2(state.v2);
+    $("gp2").textContent = kPa(state.P2_ideal);
+    // ΔP = P₂ − P₁ = dynDiff. 음수면 목에서 압력이 감소한 것.
+    $("gdp").textContent = (state.dynDiff >= 0 ? "+" : "−") + Math.abs(state.dynDiff/1000).toFixed(1);
+    $("gpBox").classList.toggle("neg", state.P2_ideal < 0);
+    $("gdBox").classList.toggle("neg", state.dynDiff < 0); // 압력이 떨어진 경우 강조
+  }
+
+  function step(t, eq) {
+    return `<div class="step"><div class="t">${t}</div><div class="eq">${eq}</div></div>`;
+  }
+
+  function renderSteps() {
+    const s = state;
+    const A1cm = (s.A1 * 1e4).toFixed(2), A2cm = (s.A2 * 1e4).toFixed(2);
+    const left = [
+      step("① 단면적 (A = π d² / 4)",
+        `입구: A₁ = π·(${(s.d1*1000).toFixed(0)}mm)²/4 = <span class="res">${A1cm} cm²</span><br>` +
+        `목: A₂ = π·(${(s.d2*1000).toFixed(0)}mm)²/4 = <span class="res">${A2cm} cm²</span>`),
+      step("② 연속 방정식 (Q = A·v → v = Q/A)",
+        `Q = ${(+els.q.value)} L/min = <b>${sci(s.Q)}</b> m³/s<br>` +
+        `v₁ = Q/A₁ = <span class="res">${f2(s.v1)} m/s</span><br>` +
+        `v₂ = Q/A₂ = <span class="res">${f2(s.v2)} m/s</span>`),
+      step("③ 면적비와 속도비",
+        `A₁/A₂ = <b>${(s.A1/s.A2).toFixed(2)}</b> 배 → v₂/v₁ = <span class="res">${(s.v2/s.v1).toFixed(2)}</span> 배<br>` +
+        `<span style="color:var(--muted)">단면적이 줄면 유속은 그 비율만큼 빨라집니다.</span>`)
+    ].join("");
+
+    const right = [
+      step("④ 동압 차 (½ρv²)",
+        `½ρv₁² = ${(0.5*s.rho*s.v1*s.v1/1000).toFixed(2)} kPa<br>` +
+        `½ρv₂² = ${(0.5*s.rho*s.v2*s.v2/1000).toFixed(2)} kPa<br>` +
+        `차이 = <span class="res">${(s.dynDiff/1000).toFixed(2)} kPa</span>`),
+      step("⑤ 베르누이 방정식 (수평 관, h₁=h₂)",
+        `P₁ + ½ρv₁² = P₂ + ½ρv₂²<br>` +
+        `P₂ = P₁ + ½ρ(v₁² − v₂²)<br>` +
+        `P₂ = ${kPa(s.P1)} + (${(s.dynDiff/1000).toFixed(2)}) = <span class="res">${kPa(s.P2_ideal)} kPa</span>`),
+      step("⑥ 실제 배관 오차 (Darcy–Weisbach 마찰)",
+        `Re = ρv₂d₂/μ = <b>${sci(s.Re)}</b> (${s.Re<2300?'층류':'난류'})<br>` +
+        `마찰계수 f = <b>${s.f.toFixed(4)}</b>, 수두손실 h_f = ${s.hf.toFixed(3)} m<br>` +
+        `압력손실 = <span class="res">${(s.dP_fric/1000).toFixed(2)} kPa</span> → 실제 P₂ ≈ <span class="res">${kPa(s.P2_real)} kPa</span>`)
+    ].join("");
+
+    $("stepsLeft").innerHTML = left;
+    $("stepsRight").innerHTML = right;
+  }
+
+  function renderAnalysis() {
+    const s = state;
+    const narrower = s.d2 < s.d1;
+    const dropKpa = (s.dynDiff/1000).toFixed(2);
+
+    // Q1
+    let a1;
+    if (narrower) {
+      a1 = `현재 목(d₂=${(s.d2*1000).toFixed(0)}mm)이 입구(d₁=${(s.d1*1000).toFixed(0)}mm)보다 <span class="dyn">좁아서</span> ` +
+           `유속이 빨라지고, 베르누이 원리에 따라 압력이 <span class="dyn">${dropKpa} kPa 감소</span>했습니다. ` +
+           `<span class="pill">압력 ↓</span> 즉, <b>단면적이 작아질수록(유속이 빨라질수록) 압력이 감소</b>합니다.`;
+    } else if (s.d2 > s.d1) {
+      a1 = `지금은 목이 입구보다 <span class="dyn">넓어서</span> 유속이 오히려 느려지고 압력은 <span class="dyn">증가</span>합니다. ` +
+           `<span class="pill warn">압력 ↑</span> 압력이 감소하려면 목 관경 d₂를 입구보다 <b>작게</b> 만들어 보세요.`;
+    } else {
+      a1 = `입구와 목의 관경이 같아 유속·압력 변화가 없습니다. d₂를 줄여(관을 좁혀) 보세요. <span class="pill warn">변화 없음</span>`;
+    }
+    if (s.P2_ideal < 0) {
+      a1 += ` <br><b style="color:var(--danger)">⚠ 목 압력이 음수(${kPa(s.P2_ideal)} kPa)</b> — 실제로는 이 지점에서 공동현상(cavitation)이 일어날 수 있습니다.`;
+    }
+
+    // Q2
+    const a2 = `유체는 압축되지 않으므로 <b>연속 방정식 Q = A·v</b>가 성립합니다. ` +
+      `단위 시간에 지나가는 부피 Q가 일정한데 단면적 A가 <span class="dyn">${(s.A1/s.A2).toFixed(2)}배</span> 줄면, ` +
+      `속도 v는 같은 비율만큼 커져야 유량이 보존됩니다. 그래서 v₁=${f2(s.v1)} → v₂=<span class="dyn">${f2(s.v2)} m/s</span>로 빨라집니다. ` +
+      `(A가 작을수록 v는 1/A에 비례해 커짐)`;
+
+    // Q3
+    const lossKpa = (s.dP_fric/1000).toFixed(2);
+    const a3 = `이상적인 베르누이 식은 <b>마찰이 없다</b>고 가정합니다. 하지만 실제 배관에는 ` +
+      `① 벽면 마찰(점성), ② 난류(Re=${sci(s.Re)}, ${s.Re<2300?'층류':'난류'}), ③ 굽힘·밸브·표면 거칠기, ④ 공동현상 등이 있어 ` +
+      `에너지가 열로 손실됩니다. 지금 조건의 마찰 손실만도 <span class="dyn">${lossKpa} kPa</span>이며, ` +
+      `이 때문에 측정값이 계산값보다 낮게 나오는 <b>오차</b>가 생깁니다.`;
+
+    // 비교
+    const errPct = s.P2_ideal !== 0 ? Math.abs(s.dP_fric / s.P2_ideal * 100) : 0;
+    const a4 = `이상 P₂ = <b>${kPa(s.P2_ideal)} kPa</b> vs 실제(마찰 포함) P₂ ≈ <b style="color:var(--hi)">${kPa(s.P2_real)} kPa</b><br>` +
+      `마찰 손실 ${lossKpa} kPa (약 <span class="dyn">${errPct.toFixed(1)}%</span> 오차). ` +
+      `유속이 빠르거나(관이 좁을수록), 관이 길수록, 점성이 클수록 오차가 커집니다.`;
+
+    $("a1").innerHTML = a1;
+    $("a2").innerHTML = a2;
+    $("a3").innerHTML = a3;
+    $("a4").innerHTML = a4;
+  }
+
+  // ---------- 업데이트 루프 ----------
+  function updateLabels() {
+    $("d1v").textContent = els.d1.value;
+    $("d2v").textContent = els.d2.value;
+    $("qv").textContent = els.q.value;
+    $("rhov").textContent = els.rho.value;
+    $("p1v").textContent = els.p1.value;
+    $("lenv").textContent = (+els.len.value).toFixed(1);
+  }
+
+  function update() {
+    state = compute();
+    updateLabels();
+    drawPipe();
+    renderGauges();
+    renderSteps();
+    renderAnalysis();
+  }
+
+  // 이벤트 바인딩
+  Object.values(els).forEach((el) => el.addEventListener("input", update));
+  document.querySelectorAll(".preset").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      els.rho.value = btn.dataset.rho;
+      mu = +btn.dataset.mu;
+      update();
+    });
+  });
+
+  // GitHub repo 링크 자동 설정 (Pages URL 기반)
+  (function setRepoLink() {
+    const host = location.hostname;
+    if (host.endsWith("github.io")) {
+      const user = host.split(".")[0];
+      const parts = location.pathname.split("/").filter(Boolean);
+      const repo = parts.length ? parts[0] : "";
+      $("repoLink").href = `https://github.com/${user}/${repo}`;
+    }
+  })();
+
+  initParticles();
+  update();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
